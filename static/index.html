@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔐 Квантовая система шифрования</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #e2e8f0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            padding: 30px 0;
+            border-bottom: 2px solid #4f46e5;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #818cf8, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .header p {
+            color: #94a3b8;
+            margin-top: 10px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 24px;
+            backdrop-filter: blur(10px);
+        }
+        .card h3 {
+            color: #818cf8;
+            margin-bottom: 16px;
+            font-size: 1.2rem;
+        }
+        .card label {
+            display: block;
+            margin-bottom: 8px;
+            color: #94a3b8;
+        }
+        .card textarea, .card input {
+            width: 100%;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid #334155;
+            border-radius: 8px;
+            color: #e2e8f0;
+            font-size: 14px;
+            margin-bottom: 12px;
+            resize: vertical;
+        }
+        .btn {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #16a34a, #15803d);
+        }
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .result {
+            margin-top: 16px;
+            padding: 16px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            border-left: 4px solid #4f46e5;
+        }
+        .result.secure {
+            border-left-color: #22c55e;
+        }
+        .result.danger {
+            border-left-color: #ef4444;
+        }
+        .result pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        .hidden {
+            display: none;
+        }
+        .flex {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .img-container {
+            margin-top: 16px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .img-container img {
+            width: 100%;
+            border-radius: 8px;
+            border: 1px solid #334155;
+        }
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            .img-container {
+                grid-template-columns: 1fr;
+            }
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .status-badge.secure {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+        }
+        .status-badge.danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 Квантовая система шифрования</h1>
+            <p>Протокол BB84 — Обнаружение перехвата (QBER)</p>
+        </div>
+
+        <div class="grid">
+            <!-- ЛЕВАЯ КОЛОНКА: Шифрование -->
+            <div class="card">
+                <h3>🔒 Шифрование</h3>
+                <label>Введите текст:</label>
+                <textarea id="plaintext" rows="3">Привет! Это квантовое шифрование.</textarea>
+                <label>Длина ключа:</label>
+                <input type="number" id="keyLength" value="100" min="50" max="500">
+                <div class="flex">
+                    <button class="btn" onclick="encrypt()">🔐 Зашифровать</button>
+                    <button class="btn btn-danger" onclick="detectEve()">🔍 Обнаружить Еву</button>
+                </div>
+                <div id="encryptResult" class="result hidden">
+                    <pre id="encryptContent"></pre>
+                </div>
+            </div>
+
+            <!-- ПРАВАЯ КОЛОНКА: Дешифрование -->
+            <div class="card">
+                <h3>🔓 Дешифрование</h3>
+                <label>Зашифрованный текст:</label>
+                <textarea id="ciphertext" rows="3"></textarea>
+                <label>ID ключа:</label>
+                <input type="text" id="keyId" placeholder="key_1234567890">
+                <button class="btn btn-success" onclick="decrypt()">🔓 Расшифровать</button>
+                <div id="decryptResult" class="result hidden">
+                    <pre id="decryptContent"></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Визуализация -->
+        <div class="card" style="margin-top: 20px;">
+            <h3>📊 Визуализация</h3>
+            <button class="btn" onclick="visualize()">📊 Показать визуализацию</button>
+            <div id="vizResult" class="result hidden">
+                <pre id="vizContent"></pre>
+                <div id="vizImages"></div>
+            </div>
+        </div>
+
+        <!-- Статус -->
+        <div class="card" style="margin-top: 20px;">
+            <h3>📊 Статус системы</h3>
+            <div id="statusContent">
+                <p>🟢 Система готова к работе</p>
+                <p>📊 Текущий QBER: <span id="currentQber">0%</span></p>
+                <p>🔐 Безопасность: <span id="securityStatus" class="status-badge secure">✅ Безопасно</span></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function encrypt() {
+            const text = document.getElementById('plaintext').value.trim();
+            const keyLength = parseInt(document.getElementById('keyLength').value);
+            const resultDiv = document.getElementById('encryptResult');
+            const content = document.getElementById('encryptContent');
+            const btn = event.target;
+            
+            if (!text) {
+                alert('Введите текст для шифрования');
+                return;
+            }
+            
+            btn.disabled = true;
+            btn.textContent = '⏳ Шифрование...';
+            resultDiv.classList.remove('hidden');
+            content.textContent = '⏳ Генерация квантового ключа...';
+            
+            try {
+                const res = await fetch('/api/encrypt', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ plaintext: text, key_length: keyLength })
+                });
+                
+                const data = await res.json();
+                
+                if (data.status === 'success') {
+                    content.textContent = `✅ Успешно!\n\n` +
+                        `🔑 ID ключа: ${data.key_id}\n` +
+                        `📏 Длина ключа: ${data.key_length} бит\n` +
+                        `📊 QBER: ${(data.qber * 100).toFixed(2)}%\n` +
+                        `🔐 Статус: ${data.message}\n\n` +
+                        `📝 Зашифрованный текст:\n${data.ciphertext}`;
+                    
+                    document.getElementById('ciphertext').value = data.ciphertext;
+                    document.getElementById('keyId').value = data.key_id;
+                    updateStatus(data.qber, data.is_secure);
+                    
+                    if (data.is_secure) {
+                        resultDiv.className = 'result secure';
+                    } else {
+                        resultDiv.className = 'result danger';
+                    }
+                } else {
+                    content.textContent = `❌ Ошибка: ${data.message || 'Неизвестная ошибка'}`;
+                }
+            } catch(e) {
+                content.textContent = `❌ Ошибка: ${e.message}`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔐 Зашифровать';
+            }
+        }
+        
+        async function decrypt() {
+            const ciphertext = document.getElementById('ciphertext').value.trim();
+            const keyId = document.getElementById('keyId').value.trim();
+            const resultDiv = document.getElementById('decryptResult');
+            const content = document.getElementById('decryptContent');
+            
+            if (!ciphertext || !keyId) {
+                alert('Введите зашифрованный текст и ID ключа');
+                return;
+            }
+            
+            resultDiv.classList.remove('hidden');
+            content.textContent = '⏳ Расшифрование...';
+            
+            try {
+                const res = await fetch('/api/decrypt', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ciphertext, key_id: keyId })
+                });
+                
+                const data = await res.json();
+                
+                if (data.status === 'success') {
+                    content.textContent = `✅ Расшифровано!\n\n📝 Текст:\n${data.plaintext}`;
+                    resultDiv.className = 'result secure';
+                } else {
+                    content.textContent = `❌ Ошибка: ${data.detail || 'Неизвестная ошибка'}`;
+                    resultDiv.className = 'result danger';
+                }
+            } catch(e) {
+                content.textContent = `❌ Ошибка: ${e.message}`;
+                resultDiv.className = 'result danger';
+            }
+        }
+        
+        async function detectEve() {
+            const keyLength = parseInt(document.getElementById('keyLength').value);
+            const resultDiv = document.getElementById('encryptResult');
+            const content = document.getElementById('encryptContent');
+            const btn = event.target;
+            
+            btn.disabled = true;
+            btn.textContent = '⏳ Обнаружение...';
+            resultDiv.classList.remove('hidden');
+            content.textContent = '⏳ Запуск обнаружения Евы...';
+            
+            try {
+                const res = await fetch('/api/detect_eve', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ plaintext: 'test', key_length: keyLength })
+                });
+                
+                const data = await res.json();
+                
+                if (data.status === 'success') {
+                    const status = data.eve_detected ? '❌ Ева ОБНАРУЖЕНА!' : '✅ Ева не обнаружена';
+                    content.textContent = `🔍 Результат обнаружения Евы\n\n` +
+                        `📊 QBER: ${(data.qber * 100).toFixed(2)}%\n` +
+                        `📏 Длина ключа: ${data.key_length} бит\n` +
+                        `🔐 Статус: ${data.message}\n\n` +
+                        `${status}`;
+                    
+                    if (data.is_secure) {
+                        resultDiv.className = 'result secure';
+                    } else {
+                        resultDiv.className = 'result danger';
+                    }
+                    
+                    updateStatus(data.qber, data.is_secure);
+                } else {
+                    content.textContent = `❌ Ошибка: ${data.message || 'Неизвестная ошибка'}`;
+                }
+            } catch(e) {
+                content.textContent = `❌ Ошибка: ${e.message}`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔍 Обнаружить Еву';
+            }
+        }
+        
+        async function visualize() {
+            const text = document.getElementById('plaintext').value.trim();
+            const resultDiv = document.getElementById('vizResult');
+            const content = document.getElementById('vizContent');
+            const imagesDiv = document.getElementById('vizImages');
+            
+            if (!text) {
+                alert('Введите текст для генерации визуализации');
+                return;
+            }
+            
+            resultDiv.classList.remove('hidden');
+            content.textContent = '⏳ Создание визуализации...';
+            imagesDiv.innerHTML = '';
+            
+            try {
+                const res = await fetch('/api/visualize', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ plaintext: text, key_length: 100 })
+                });
+                
+                const data = await res.json();
+                
+                if (data.status === 'success') {
+                    content.textContent = `✅ Визуализация создана!\n\n` +
+                        `📏 Длина ключа: ${data.key_length} бит\n` +
+                        `📊 QBER: ${(data.qber * 100).toFixed(2)}%\n` +
+                        `📊 Распределение: 0: ${data.bit_distribution['0']}, 1: ${data.bit_distribution['1']}`;
+                    
+                    imagesDiv.innerHTML = `
+                        <div style="text-align: center;">
+                            <img src="/${data.visualization}?${Date.now()}" 
+                                 style="max-width: 100%; border-radius: 8px; border: 1px solid #334155;">
+                        </div>
+                    `;
+                } else {
+                    content.textContent = `❌ Ошибка: ${data.message || 'Неизвестная ошибка'}`;
+                }
+            } catch(e) {
+                content.textContent = `❌ Ошибка: ${e.message}`;
+            }
+        }
+        
+        function updateStatus(qber, isSecure) {
+            document.getElementById('currentQber').textContent = `${(qber * 100).toFixed(2)}%`;
+            const statusEl = document.getElementById('securityStatus');
+            if (isSecure) {
+                statusEl.textContent = '✅ Безопасно';
+                statusEl.className = 'status-badge secure';
+            } else {
+                statusEl.textContent = '❌ Скомпрометирован';
+                statusEl.className = 'status-badge danger';
+            }
+        }
+        
+        // Проверка здоровья системы
+        async function checkHealth() {
+            try {
+                const res = await fetch('/api/health');
+                const data = await res.json();
+                if (data.status === 'healthy') {
+                    console.log('✅ Система здорова');
+                }
+            } catch(e) {
+                console.error('❌ Система не отвечает');
+            }
+        }
+        checkHealth();
+    </script>
+</body>
+</html>
