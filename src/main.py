@@ -209,6 +209,197 @@ async def visualize_key(request: EncryptionRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# src/main.py - добавьте в начало файла
+from cache.redis_cache import QuantumKeyCache
+
+# Инициализация кеша
+cache = QuantumKeyCache()
+
+# В эндпоинте /api/encrypt добавьте:
+@app.post("/api/encrypt")
+async def encrypt(request: EncryptionRequest):
+    try:
+        # Проверка кеша
+        key_id = f"key_{int(time.time())}"
+        
+        # Генерация ключа
+        bb84 = BB84Protocol(n_bits=request.key_length)
+        quantum_key, qber = bb84.run_protocol(eve_present=False)
+        
+        # Шифрование
+        engine = QuantumEncryptionEngine()
+        result = engine.encrypt(request.plaintext, quantum_key)
+        
+        # Сохранение в кеш
+        key_data = {
+            "key": quantum_key,
+            "qber": qber,
+            "timestamp": datetime.now().isoformat()
+        }
+        cache.save_key(key_id, key_data)
+        
+        return {
+            "status": "success",
+            "key_id": key_id,
+            "ciphertext": result["ciphertext"],
+            "key_length": len(quantum_key),
+            "qber": qber,
+            "is_secure": qber < 0.08,
+            "from_cache": False
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# В эндпоинте /api/decrypt добавьте:
+@app.post("/api/decrypt")
+async def decrypt(request: DecryptionRequest):
+    try:
+        # Проверка кеша
+        key_data = cache.get_key(request.key_id)
+        
+        if not key_data:
+            # Если нет в кеше, проверяем в памяти
+            if request.key_id not in key_storage:
+                raise HTTPException(status_code=404, detail="Ключ не найден")
+            key_data = key_storage[request.key_id]
+        
+        engine = QuantumEncryptionEngine()
+        plaintext = engine.decrypt(request.ciphertext, key_data["key"])
+        
+        return {
+            "status": "success",
+            "plaintext": plaintext,
+            "key_id": request.key_id,
+            "from_cache": request.key_id in cache.get_stats()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Добавьте эндпоинт для статистики кеша
+@app.get("/api/cache/stats")
+async def cache_stats():
+    return cache.get_stats()
+
+# src/main.py - добавьте в начало
+from database.models import init_db, SessionLocal, QuantumKey, EncryptionLog
+import json
+
+# Инициализация БД при запуске
+@app.on_event("startup")
+async def startup_event():
+    init_db()
+    print("✅ Database initialized")
+
+# В эндпоинте /api/encrypt добавьте сохранение в БД
+@app.post("/api/encrypt")
+async def encrypt(request: EncryptionRequest):
+    try:
+        import time as time_module
+        start_time = time_module.time()
+        
+        # ... существующий код ...
+        
+        # Сохранение в БД
+        db = SessionLocal()
+        try:
+            # Сохраняем ключ
+            key_record = QuantumKey(
+                key_id=key_id,
+                key_data=json.dumps({"key": quantum_key, "ciphertext": result["ciphertext"]}),
+                qber=qber,
+                is_secure=1 if qber < 0.08 else 0
+            )
+            db.add(key_record)
+            
+            # Сохраняем лог шифрования
+            log_record = EncryptionLog(
+                key_id=key_id,
+                plaintext_length=len(request.plaintext),
+                ciphertext_length=len(result["ciphertext"]),
+                qber=qber,
+                duration_ms=(time_module.time() - start_time) * 1000
+            )
+            db.add(log_record)
+            db.commit()
+        except Exception as e:
+            db.rollback()
+            print(f"DB error: {e}")
+        finally:
+            db.close()
+        
+        return {
+            # ... существующий ответ ...
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Добавьте эндпоинт для истории
+@app.get("/api/history")
+async def get_history(limit: int = 10):
+    db = SessionLocal()
+    try:
+        records = db.query(QuantumKey).order_by(
+            QuantumKey.created_at.desc()
+        ).limit(limit).all()
+        
+        return {
+            "status": "success",
+            "records": [
+                {
+                    "key_id": r.key_id,
+                    "qber": r.qber,
+                    "is_secure": bool(r.is_secure),
+                    "created_at": r.created_at.isoformat()
+                }
+                for r in records
+            ]
+        }
+    finally:
+        db.close()
+
+
+# src/main.py - добавьте импорт
+from monitoring.metrics import (
+    track_encrypt_start, track_encrypt_end, 
+    track_eve_detection, metrics_endpoint
+)
+
+# Добавьте эндпоинт для метрик
+@app.get("/metrics")
+async def metrics():
+    return await metrics_endpoint()
+
+# В эндпоинте /api/encrypt добавьте:
+@app.post("/api/encrypt")
+async def encrypt(request: EncryptionRequest):
+    start_time = track_encrypt_start()
+    try:
+        # ... существующий код ...
+        
+        track_encrypt_end(start_time, qber, len(quantum_key))
+        
+        return {
+            # ... существующий ответ ...
+        }
+    except Exception as e:
+        encrypt_errors_total.inc()
+        raise HTTPException(status_code=500, detail=str(e))
+
+# В эндпоинте /api/detect_eve добавьте:
+@app.post("/api/detect_eve")
+async def detect_eve(request: EncryptionRequest):
+    try:
+        # ... существующий код ...
+        
+        if not is_secure:
+            track_eve_detection()
+        
+        return {
+            # ... существующий ответ ...
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 if __name__ == "__main__":
     import uvicorn
     print("=" * 50)
