@@ -121,3 +121,32 @@ quantum-encryption-system/
 ├── test_manual.py            # Ручное тестирование
 └── README.md
 
+ Технологический стек
+Категория	Технологии
+Backend	Python 3.8+, FastAPI, Uvicorn
+Квантовые технологии	BB84 Protocol, QKD, QBER Analysis
+Шифрование	AES-256, Cryptography
+Базы данных	PostgreSQL, SQLAlchemy, Redis
+Мониторинг	Prometheus, Grafana
+Контейнеризация	Docker, Docker Compose
+Веб-сервер	NGINX
+Визуализация	Matplotlib, Seaborn
+Тестирование	unittest, pytest
+
+Планы развития
+☑ Реализация протокола BB84
+☑ Шифрование AES-256
+☑ Обнаружение Евы через QBER
+☑ Веб-интерфейс
+☑ Визуализация ключей
+☑ Docker контейнеризация
+☑ Redis кеширование
+☑ PostgreSQL хранение
+☑ Prometheus мониторинг
+
+
+Тестирование (9/9)
+□ Интеграция с IBM Quantum (Qiskit)
+□ Шифрование файлов
+□ API для внешних систем
+□ Kubernetes оркестрация
